@@ -276,7 +276,7 @@ Use a staging project or accept the temporary rows that are cleaned up. This scr
 - `npm run lint` — passed (0 errors)
 - `npm run build` — passed (Next.js 16.5.3 production build; all routes compiled)
 - `astryx doctor --built src` — 15 pass, 1 expected style-purity warning, 0 failures
-- Public pages and `/staff/login` were smoke-tested against the production server in demo mode (see final hand-off notes in chat).
+- Production server smoke test (no Supabase env, demo fallback): `/`, `/about`, `/menu`, `/gallery`, `/contact`, `/reserve`, `/staff/login`, `/robots.txt` and `/sitemap.xml` returned 200; `/owner/dashboard`, `/manager/dashboard`, `/cashier/pos`, `/waiter/orders`, `/kitchen/display` and `/owner/staff` returned 307 to `/staff/login`; `/` and `/staff/login` loaded in the preview browser with no console errors.
 
 ### What could not be verified without Supabase credentials
 
@@ -292,7 +292,7 @@ Use a staging project or accept the temporary rows that are cleaned up. This scr
 
 ### Vercel (recommended)
 
-1. Push the repository to GitHub (e.g. `AayushShah2007/Cafe_The-coffee-Beans`).
+1. The repository is pushed to GitHub: `https://github.com/AayushShah2007/Cafe_The-coffee-Beans` (branch `main`).
 2. In Vercel, **Add New → Project** and import the repository. Framework preset: Next.js. Build command `npm run build`, install `npm install`.
 3. Add environment variables in Vercel → Project → Settings → Environment Variables:
    - `NEXT_PUBLIC_SUPABASE_URL`
