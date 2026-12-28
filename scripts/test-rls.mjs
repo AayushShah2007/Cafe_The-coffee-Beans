@@ -65,11 +65,35 @@ async function createStaff(role, label) {
     user_metadata: {full_name: `RLS Test ${label}`},
   });
   if (error || !data?.user) throw new Error(`createUser(${label}) failed: ${error?.message || 'no user'}`);
-  createdUserIds.push(data.user.id);
+  const userId = data.user.id;
+  createdUserIds.push(userId);
+
+  // Match scripts/create-owner.mjs and inviteStaffAction: the Auth insert trigger
+  // makes a safe inactive waiter row, then admin provisioning sets the real role.
+  const {data: profile, error: profileError} = await admin
+    .from('profiles')
+    .upsert(
+      {
+        id: userId,
+        full_name: `RLS Test ${label}`,
+        email,
+        role,
+        active: true,
+        branch_id: '00000000-0000-4000-8000-000000000010',
+      },
+      {onConflict: 'id'},
+    )
+    .select('role, active')
+    .single();
+  if (profileError) throw new Error(`provision profile(${label}) failed: ${profileError.message}`);
+  await admin
+    .from('employees')
+    .update({designation: role === 'owner' ? 'Owner' : 'Waiter', status: 'active'})
+    .eq('profile_id', userId);
 
   const signIn = await anon.auth.signInWithPassword({email, password: PASSWORD});
   if (signIn.error || !signIn.data.session) throw new Error(`signIn(${label}) failed: ${signIn.error?.message || 'no session'}`);
-  return {id: data.user.id, email, client: roleClient(signIn.data.session.access_token)};
+  return {id: userId, email, client: roleClient(signIn.data.session.access_token), profile};
 }
 
 async function expectRows(client, table, label) {
@@ -101,8 +125,8 @@ async function main() {
   console.log('\n2. Provisioning test staff through Auth');
   const owner = await createStaff('owner', 'owner');
   const waiter = await createStaff('waiter', 'waiter');
-  check('Auth trigger created an active owner profile', true, owner.id);
-  check('Auth trigger created an active waiter profile', true, waiter.id);
+  check('Provisioned owner profile is active with role owner', owner.profile?.role === 'owner' && owner.profile?.active === true, `role=${owner.profile?.role}, active=${owner.profile?.active}`);
+  check('Provisioned waiter profile is active with role waiter', waiter.profile?.role === 'waiter' && waiter.profile?.active === true, `role=${waiter.profile?.role}, active=${waiter.profile?.active}`);
 
   console.log('\n3. Waiter (role = waiter)');
   const waiterProfiles = await waiter.client.from('profiles').select('id, role, active');

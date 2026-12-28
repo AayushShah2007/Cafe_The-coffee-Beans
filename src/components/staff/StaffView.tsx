@@ -333,7 +333,7 @@ export function StaffView({profile, data}: {profile: Profile; data: WorkspaceDat
                   <Button label="Generate strong password" variant="secondary" icon={<KeyRound size={14} />} onClick={() => setInvite({...invite, password: makePassword()})} width="100%" />
                 </div>
               </div>
-              <p className="form-note">Password needs at least 8 characters. This uses the Supabase service-role key on the server only; it is never sent to the browser.</p>
+              <p className="form-note">Password needs at least 10 characters. This uses the Supabase service-role key on the server only; it is never sent to the browser.</p>
               <div className="modal-footer">
                 <Button label="Cancel" variant="secondary" onClick={() => setInviteOpen(false)} />
                 <Button label={inviting ? 'Creating account…' : 'Create account'} variant="primary" icon={<UserPlus size={15} />} isDisabled={inviting} onClick={submitInvite} />

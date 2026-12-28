@@ -98,7 +98,7 @@ node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs theme build src/t
 | Kitchen | `/kitchen/display` | Kitchen display (dark, tablet-first) |
 
 - No public staff registration. Accounts exist only through the owner **Staff** screen or `scripts/create-owner.mjs`.
-- Roles live in the protected `profiles` table; `auth.users.raw_app_meta_data` mirrors the role for Auth and the database trigger reads it only at provisioning time. A user can never change their own role, active flag or branch — enforced by the `guard_profile_update` trigger, RLS and server checks.
+- Roles live in the protected `profiles` table. The Auth insert trigger always creates a safe inactive waiter row first; owner-only server code (`inviteStaffAction` / `scripts/create-owner.mjs`, using the service-role key) then sets the real role and active flag after Auth has attached the admin app metadata. A user can never change their own role, active flag or branch — enforced by the `guard_profile_update` trigger, RLS and server checks.
 - `/staff/login` redirects an already signed-in employee to their role home. After sign-in the employee is redirected to the correct dashboard.
 - Visiting another role's URL redirects to your own home; visiting a section not on your role's allow-list returns 404. Unauthenticated staff routes are blocked by `src/proxy.ts` (Next.js 16 proxy) and checked again in `requireStaff()`.
 - Deactivating an employee bans Auth sign-in and blocks RLS access immediately (`profiles.active = false`).
@@ -148,7 +148,16 @@ Key security properties:
 - `create_order()` re-reads menu prices, variants and add-ons server-side (client prices are never trusted), enforces table availability, blocks waiter discounts, computes subtotal, discount, service charge, tax and total from `cafe_settings`.
 - RLS blocks direct order status updates by non-ops roles (`guard_order_update`); waiter/kitchen/cashier use the RPCs with their own restrictions. Only owner/manager can edit orders directly.
 - `restock_inventory()` is the only path that changes `current_stock` (plus settlement), preventing silent stock edits.
-- The Supabase service-role key is used **only** in `scripts/create-owner.mjs` and in `src/app/actions/staff.ts` after an owner check. It is never imported by a Client Component.
+- The Supabase service-role key is used **only** in `scripts/create-owner.mjs`, `scripts/backup-data.mjs` and in `src/app/actions/staff.ts` after an owner check. It is never imported by a Client Component.
+
+### Encryption, access control and data protection
+
+- **In transit:** Browser, Auth, database, Realtime and Storage traffic goes over HTTPS/TLS on a deployed site. `next.config.ts` sets HSTS in addition to the other security headers. Local `http://localhost` is not encrypted.
+- **At rest:** Supabase encrypts the Postgres database and Storage at rest. Supabase Auth hashes passwords; the app never stores plaintext passwords and never stores card numbers. UPI/card references are short staff-entered references only.
+- **Access control:** RLS is enabled on every public table (25 of 25 verified on the hosted project). Anonymous users can read only public menu/settings/gallery/website data and can insert contact/reservation requests. Every staff page is gated by the proxy, server checks and database policies. Public sign-ups are disabled and passwords must be at least 10 characters.
+- **Backups are not automatic on every plan.** The hosted project currently reports `pitr_enabled: false` and an empty backup list. For real protection, enable **Point-in-Time Recovery** or scheduled backups in Supabase Dashboard → Database → Backups (a paid feature on Supabase), and keep off-site copies.
+- **Logical backup script:** `npm run db:backup` exports all 25 public tables to `backups/tcb-backup-<timestamp>.json`. Run it regularly and copy the file off-site; `backups/` is gitignored. Auth users are managed by Supabase Auth and are not in the JSON file. Schema is in `supabase/migrations/` in Git.
+- **Restore plan:** keep migrations in Git, restore from a Supabase backup/PITR first, and test a restore in a staging project before relying on it. No system can guarantee zero data loss; Supabase and the site owner share this responsibility.
 
 ---
 
@@ -189,7 +198,7 @@ Key security properties:
 
    The seed migration inserts the placeholder café data. Re-running migrations on an existing project is not required.
 
-5. (Recommended) In Supabase **Authentication → Providers → Email**, disable public sign-ups. The app has no public staff registration, and `handle_new_user` creates self-sign-ups as inactive waiters, but disabling sign-ups adds another lock. Keep email/password enabled for staff sign-in.
+5. In Supabase **Authentication → Sign In / Providers → Email**, disable **Allow new users to sign up** and set the minimum password length to **10**. The app has no public staff registration. On this project these settings are already applied (`disable_signup: true`, `password_min_length: 10`; a direct sign-up request returns `422 signup_disabled`). Keep email/password enabled for staff sign-in.
 
 6. Provision the owner account (uses the service-role key locally):
 
@@ -221,8 +230,8 @@ With no `.env.local`, the public website renders from `src/lib/demo-data.ts` pla
 There is no public registration and no self-selected role.
 
 1. **Owner** signs in → **Staff** → **Create employee account**.
-2. Enter full name, work email, optional phone, role (owner / manager / cashier / waiter / kitchen) and a temporary password of at least 8 characters (a generator is provided).
-3. The server action (`inviteStaffAction`) checks that the caller is an owner and active, then uses the server-only service-role client to call `auth.admin.createUser` with `app_metadata: {role, active: true, provisioned: true}`. The `on_auth_user_created` trigger creates the `profiles` and `employees` rows; the action updates the designation.
+2. Enter full name, work email, optional phone, role (owner / manager / cashier / waiter / kitchen) and a temporary password of at least 10 characters (a generator is provided).
+3. The server action (`inviteStaffAction`) checks that the caller is an owner and active, then uses the server-only service-role client to call `auth.admin.createUser` with `app_metadata: {role, active: true, provisioned: true}`. Auth runs the `on_auth_user_created` trigger before it saves app metadata, so the trigger creates a safe inactive waiter `profiles` row and an `employees` row; the action then updates the profile with the chosen role, name, phone and active flag, and sets the employee designation/status.
 4. The UI shows the login URL, email and temporary password once, with a **Copy login details** button. Share them privately.
 5. The employee signs in at `/staff/login` and lands on their role dashboard. Ask them to change the password from Supabase Auth (or the owner can reset it via Supabase dashboard) — password-reset UI is intentionally not exposed publicly.
 6. To remove access, the owner uses **Deactivate** on the Staff screen: Auth sign-in is banned, `profiles.active = false`, and RLS immediately denies all staff access. Roles can be changed from the role selector; owners cannot change their own role or deactivate themselves.
@@ -268,23 +277,31 @@ npm run db:test-rls  # live RLS tests against your Supabase project
 - an owner can read audit logs and profiles, cannot change their own role, and can change another employee's role;
 - all temporary users and probe rows are removed in a `finally` block.
 
-Use a staging project or accept the temporary rows that are cleaned up. This script has **not** been run in this repository session because no Supabase project credentials were available here; run it after connecting your project and confirm it prints `All RLS checks passed`.
+The script was run against the hosted project and printed `39 passed, 0 failed` — `All RLS checks passed`.
 
-### What has been verified in this workspace
+### What has been verified
 
 - `npm run typecheck` — passed
 - `npm run lint` — passed (0 errors)
 - `npm run build` — passed (Next.js 16.5.3 production build; all routes compiled)
 - `astryx doctor --built src` — 15 pass, 1 expected style-purity warning, 0 failures
-- Production server smoke test (no Supabase env, demo fallback): `/`, `/about`, `/menu`, `/gallery`, `/contact`, `/reserve`, `/staff/login`, `/robots.txt` and `/sitemap.xml` returned 200; `/owner/dashboard`, `/manager/dashboard`, `/cashier/pos`, `/waiter/orders`, `/kitchen/display` and `/owner/staff` returned 307 to `/staff/login`; `/` and `/staff/login` loaded in the preview browser with no console errors.
+- Hosted Supabase project (`mlabspsflqilnqhqvmeu`): all 6 migrations applied; 25 public tables have RLS enabled; seeded settings, 8 categories, 15 menu items, 10 tables, 12 inventory items, gallery and website content are present
+- `npm run db:test-rls` — 39 passed, 0 failed on the hosted project
+- Live workflow test with real Auth users and RPCs — 19 passed, 0 failed: owner restock → waiter creates dine-in order → kitchen advances `new → accepted → preparing → ready` → waiter gets READY notification → waiter requests billing → owner gets billing notification → owner settles by UPI → payment and invoice persist → linked stock is deducted → table is released → status history and audit logs are complete; test rows were cleaned up
+- Browser test against the production server: public pages returned 200; an unauthenticated `/owner/dashboard` redirected to `/staff/login`; owner sign-in redirected to `/owner/dashboard` and loaded live figures from Supabase; the owner created a waiter from **Staff**, and the waiter profile was active with the correct role and wrote an audit log
+- Auth hardening: public sign-ups are disabled (`422 signup_disabled`), password minimum length is 10, anonymous sign-ins are disabled; owner sign-in with the rotated password returned 200
+- Storage test: owner uploaded to `gallery`, public URL returned 200, anon upload was blocked by RLS, owner delete worked; owner uploaded a private PDF to `receipts`, signed URL returned 200, anon signing was blocked, owner delete worked; test objects were removed
+- Realtime test: an authenticated owner channel reached `SUBSCRIBED` and received a live `notifications` INSERT event; the test row was removed
+- Backup test: `npm run db:backup` exported all 25 public tables; the test export was removed
 
-### What could not be verified without Supabase credentials
+### What has not been verified here
 
-- Live Auth sign-in, session refresh and role redirects
-- Live Postgres migrations, RLS policies and RPC transactions
-- Realtime subscriptions (orders, kitchen, notifications)
-- Storage uploads (gallery and receipts) and signed receipt URLs
-- End-to-end order → kitchen → ready → settlement → receipt → reports flow with real data
+- Browser-to-browser Realtime UI refresh in two tabs (Realtime delivery to an authenticated client and the UI hook exist and were tested separately)
+- Every button and screen in all 17 staff modules; the main workflow, owner dashboard, Staff invite and Settings password rule were tested
+- Reports charts with populated sales data, CSV download, and expense/attendance/reservation validation on every edge case
+- Reports charts with populated sales data, CSV download, and expense/attendance/reservation validation on every edge case
+- Payment gateway integration (payments are recorded manually as cash/UPI/card; no card numbers are stored)
+- A production deployment on Vercel and a restore from backup
 
 ---
 
@@ -308,7 +325,7 @@ Notes:
 
 - `next/font/google` downloads Space Grotesk and DM Sans at build time; external Instagram embeds (official `instagram.com/p|reel` iframes) load in the browser at runtime. Both need outbound network from the build/browser.
 - No secrets are exposed to the browser: only `NEXT_PUBLIC_*` variables reach client bundles.
-- Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) are set in `next.config.ts`.
+- Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`) are set in `next.config.ts`.
 
 ### Other Node hosts
 

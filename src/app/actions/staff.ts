@@ -49,9 +49,47 @@ export async function inviteStaffAction(input: unknown): Promise<ActionResult> {
       return {ok: false, error: error?.message?.includes('already') ? 'A user with this email already exists.' : error?.message || 'Could not create the staff account.'};
     }
 
+    // Auth inserts the user before its app_metadata is attached, so the
+    // on_auth_user_created trigger creates a safe inactive waiter profile.
+    // Sync the profile, role, active flag and employee row explicitly here.
+    const userId = created.user.id;
+    const {error: profileError} = await admin.from('profiles').upsert(
+      {
+        id: userId,
+        full_name: v.full_name,
+        email: v.email.toLowerCase(),
+        phone: v.phone || null,
+        role: v.role,
+        active: true,
+        branch_id: '00000000-0000-4000-8000-000000000010',
+      },
+      {onConflict: 'id'},
+    );
+    if (profileError) {
+      await admin.auth.admin.deleteUser(userId).catch(() => undefined);
+      return {ok: false, error: `The sign-in was created, but the staff profile could not be saved: ${profileError.message}`};
+    }
+
+    const code = `${v.role.slice(0, 3).toUpperCase()}-${userId.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
+    const {data: updatedEmployees, error: employeeError} = await admin
+      .from('employees')
+      .update({designation: ROLE_LABEL[v.role], status: 'active', employee_code: code})
+      .eq('profile_id', userId)
+      .select('id');
+    if (employeeError || !updatedEmployees?.length) {
+      const {error: insertEmployeeError} = await admin.from('employees').insert({
+        profile_id: userId,
+        employee_code: code,
+        designation: ROLE_LABEL[v.role],
+        status: 'active',
+      });
+      if (insertEmployeeError && insertEmployeeError.code !== '23505') {
+        return {ok: false, error: `The staff account is active, but the employee record could not be saved: ${insertEmployeeError.message}`};
+      }
+    }
+
     const supabase = await createClient();
-    await supabase.from('employees').update({designation: ROLE_LABEL[v.role]}).eq('profile_id', created.user.id);
-    await writeAudit(supabase, check.session, 'staff.created', 'profile', created.user.id, {
+    await writeAudit(supabase, check.session, 'staff.created', 'profile', userId, {
       email: v.email.toLowerCase(),
       role: v.role,
       full_name: v.full_name,
@@ -60,7 +98,7 @@ export async function inviteStaffAction(input: unknown): Promise<ActionResult> {
     return {
       ok: true,
       message: `${v.full_name} can now sign in at /staff/login as ${ROLE_LABEL[v.role]}. Share the email and temporary password privately and ask them to change it.`,
-      data: {userId: created.user.id},
+      data: {userId},
     };
   } catch (err) {
     console.error('inviteStaffAction failed', err);

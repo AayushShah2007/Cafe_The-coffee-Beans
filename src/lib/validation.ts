@@ -30,7 +30,7 @@ export type ContactInput = z.infer<typeof contactSchema>;
 
 export const loginSchema = z.object({
   email: z.string().trim().email('Enter your work email'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  password: z.string().min(10, 'Password must be at least 10 characters'),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
@@ -124,7 +124,7 @@ export const inviteStaffSchema = z.object({
   email: z.string().trim().email('Enter a valid email'),
   phone: z.string().trim().max(20).optional(),
   role: z.enum(['owner', 'manager', 'cashier', 'waiter', 'kitchen']),
-  password: z.string().min(8, 'Use at least 8 characters').max(72),
+  password: z.string().min(10, 'Use at least 10 characters').max(72),
 });
 
 export const settingsSchema = z.object({

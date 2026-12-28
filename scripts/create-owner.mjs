@@ -50,8 +50,8 @@ function fail(message) {
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
   fail('Pass a valid owner email: --email owner@example.com');
 }
-if (password.length < 8) {
-  fail('Pass a password with at least 8 characters: --password "..."');
+if (password.length < 10) {
+  fail('Pass a password with at least 10 characters: --password "..."');
 }
 if (password.length > 72) {
   fail('Supabase passwords must be 72 characters or fewer.');
@@ -146,11 +146,11 @@ async function main() {
     .maybeSingle();
   if (empLookupError) throw new Error(`Could not read employee record: ${empLookupError.message}`);
 
+  const code = `OWN-${userId.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
   if (employee) {
-    const {error} = await admin.from('employees').update({designation: 'Owner', status: 'active'}).eq('id', employee.id);
+    const {error} = await admin.from('employees').update({designation: 'Owner', status: 'active', employee_code: code}).eq('id', employee.id);
     if (error) throw new Error(`Could not update employee record: ${error.message}`);
   } else {
-    const code = `OWN-${userId.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
     const {error} = await admin.from('employees').insert({
       profile_id: userId,
       employee_code: code,

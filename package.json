@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs",
     "create-owner": "node scripts/create-owner.mjs",
-    "db:test-rls": "node scripts/test-rls.mjs"
+    "db:test-rls": "node scripts/test-rls.mjs",
+    "db:backup": "node scripts/backup-data.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.36",
