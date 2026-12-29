@@ -426,7 +426,7 @@ export default async function HomePage() {
       </section>
 
       {/* 7. SOCIAL MEDIA */}
-      <section className="section section-dark" aria-labelledby="social-heading">
+      <section className="section social-media-section section-dark" aria-labelledby="social-heading">
         <div className="social-media-bg" aria-hidden="true">
           <Image src="/images/hero-cafe.jpg" alt="" fill sizes="100vw" />
         </div>

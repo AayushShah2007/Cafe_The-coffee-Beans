@@ -117,7 +117,7 @@ video {
 .section-dark { background: var(--cb-ink);
   color: var(--cb-cream);
 }
-.social-media-bg,
+.social-media-bg, .section.social-media-section,
 .social-media-bg img,
 .social-media-bg video {
   position: absolute;
