@@ -9,7 +9,7 @@ import {Selector} from '@astryxdesign/core/Selector';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useToast} from '@astryxdesign/core/Toast';
 import type {Profile, WorkspaceData} from '@/lib/staff-types';
-import type {Order, OrderStatus, PaymentMethod} from '@/lib/types';
+import type {Order, OrderStatus} from '@/lib/types';
 import {ORDER_STATUS_FLOW, ORDER_STATUS_LABEL} from '@/lib/constants';
 import {downloadCSV, formatDate, formatTime, inrExact, round2} from '@/lib/utils';
 import {advanceOrderStatusAction, settleOrderAction} from '@/app/actions/orders';
@@ -42,7 +42,7 @@ export function OrdersView({profile, data}: {profile: Profile; data: WorkspaceDa
   const [receipt, setReceipt] = useState<Order | null>(null);
 
   // Settlement form state
-  const [method, setMethod] = useState<PaymentMethod>('cash');
+  const [method, setMethod] = useState<'cash' | 'upi' | 'card'>('cash');
   const [txnRef, setTxnRef] = useState('');
   const [discountType, setDiscountType] = useState<'none' | 'percent' | 'fixed'>('none');
   const [discountValue, setDiscountValue] = useState('');
@@ -271,7 +271,10 @@ export function OrdersView({profile, data}: {profile: Profile; data: WorkspaceDa
                   <tr key={o.id}>
                     <td>
                       <span className="strong">{o.order_number}</span>
-                      <span className="sub">{o.invoice_number ? `Invoice ${o.invoice_number}` : o.customer_name || 'Walk-in guest'}</span>
+                      <span className="sub">
+                        {o.channel === 'online' ? 'Online · ' : ''}
+                        {o.invoice_number ? `Invoice ${o.invoice_number}` : o.customer_name || 'Walk-in guest'}
+                      </span>
                     </td>
                     <td>
                       <TypePill type={o.order_type} />
@@ -350,6 +353,7 @@ export function OrdersView({profile, data}: {profile: Profile; data: WorkspaceDa
                 </p>
               </div>
               <div className="flex gap-2 items-center flex-wrap">
+                {activeOrder.channel === 'online' ? <span className="pill pill-orange">Online order</span> : null}
                 <OrderStatusPill status={activeOrder.status} />
                 <PaymentStatusPill status={activeOrder.payment_status} />
               </div>
@@ -358,6 +362,12 @@ export function OrdersView({profile, data}: {profile: Profile; data: WorkspaceDa
             {activeOrder.customer_name || activeOrder.customer_phone ? (
               <p className="form-note" style={{marginTop: -4}}>
                 Guest: {activeOrder.customer_name || '—'} {activeOrder.customer_phone ? `· ${activeOrder.customer_phone}` : ''}
+              </p>
+            ) : null}
+
+            {activeOrder.customer_address ? (
+              <p className="form-note" style={{marginTop: -4}}>
+                Deliver to: {activeOrder.customer_address}
               </p>
             ) : null}
 
@@ -436,7 +446,7 @@ export function OrdersView({profile, data}: {profile: Profile; data: WorkspaceDa
                     <Selector
                       label="Payment method"
                       value={method}
-                      onChange={(v) => setMethod((v as PaymentMethod) ?? 'cash')}
+                      onChange={(v) => setMethod((v as 'cash' | 'upi' | 'card') ?? 'cash')}
                       options={[
                         {value: 'cash', label: 'Cash'},
                         {value: 'upi', label: 'UPI'},

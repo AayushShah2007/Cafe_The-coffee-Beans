@@ -1,7 +1,8 @@
 export type AppRole = 'owner' | 'manager' | 'cashier' | 'waiter' | 'kitchen';
 export type OrderStatus = 'new' | 'accepted' | 'preparing' | 'ready' | 'completed' | 'cancelled';
 export type OrderType = 'dine_in' | 'takeaway' | 'delivery';
-export type PaymentMethod = 'cash' | 'upi' | 'card';
+export type PaymentMethod = 'cash' | 'upi' | 'card' | 'online';
+export type OrderChannel = 'pos' | 'waiter' | 'online';
 export type PaymentStatus = 'unpaid' | 'paid' | 'refunded';
 export type TableStatus = 'available' | 'occupied' | 'reserved' | 'inactive';
 export type ReservationStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
@@ -137,6 +138,11 @@ export interface Order {
   cashier_id: string | null;
   customer_name: string | null;
   customer_phone: string | null;
+  customer_address?: string | null;
+  channel?: OrderChannel;
+  gateway?: string | null;
+  gateway_order_id?: string | null;
+  gateway_payment_id?: string | null;
   notes: string | null;
   subtotal: number;
   discount_type: 'percent' | 'fixed' | null;

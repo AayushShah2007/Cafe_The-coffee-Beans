@@ -54,6 +54,23 @@ export const createOrderSchema = z.object({
 });
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
+export const onlineOrderSchema = z.object({
+  order_type: z.enum(['takeaway', 'delivery']),
+  customer_name: z.string().trim().min(2, 'Enter your name').max(100, 'Name is too long'),
+  customer_phone: z.string().trim().regex(/^[+]?[0-9][0-9 -]{7,18}$/, 'Enter a valid phone number'),
+  customer_address: z.string().trim().max(400, 'Address is too long').optional(),
+  notes: z.string().trim().max(400, 'Note is too long').optional(),
+  items: z
+    .array(
+      orderItemInputSchema.extend({
+        quantity: z.number().int().min(1).max(20),
+      }),
+    )
+    .min(1, 'Add at least one item')
+    .max(30, 'Too many items in one order'),
+});
+export type OnlineOrderInput = z.infer<typeof onlineOrderSchema>;
+
 export const settleOrderSchema = z.object({
   order_id: z.string().uuid(),
   method: z.enum(['cash', 'upi', 'card']),

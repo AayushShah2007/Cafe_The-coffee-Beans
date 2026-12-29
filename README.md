@@ -83,6 +83,10 @@ node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs theme build src/t
 - Editorial homepage: hero, about, featured coffee, featured food, popular menu, gallery preview, official Instagram embeds, testimonials, location, footer
 - About page with brand story and Hairline visuals
 - Dynamic Menu from Supabase: category filters, search, featured filter, product detail modal with variants/add-ons; owner edits publish automatically
+- Online ordering: quick add from any menu card, product modal with size/add-ons and quantity, cart drawer with increase/decrease/remove, cart button with live item count in the navigation, cart saved in the browser between visits
+- `/checkout`: takeaway or delivery, guest name and phone, delivery address and order notes, live subtotal/tax/total, order confirmation with the order number
+- Online orders are created through the `create_online_order` database function (prices, tax and totals are recalculated on the server; anon cannot read orders) and arrive live in the staff panel: **Owner/Manager/Cashier → Orders** (marked “Online”), the Kitchen display (chip shows “Online · paid” or “Online · unpaid”) and the cashier POS (unpaid online orders can be settled at the counter)
+- Payments: Razorpay Checkout (UPI, cards, netbanking) when `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set, with server-side signature check and a webhook backup at `/api/payments/razorpay/webhook`. Without keys, the order is sent to the café as **pay at the counter** (cash/UPI/card), and the cashier settles it like any other bill
 - Gallery with category filters, edge-to-edge editorial grid and lightbox for images/videos
 - Reservations form (requests stay **pending** until a manager/owner reviews them)
 - Contact page: verified address, phone, hours, Maps embed and directions, Instagram, contact form
@@ -294,6 +298,8 @@ The script was run against the hosted project and printed `39 passed, 0 failed` 
 - Storage test: owner uploaded to `gallery`, public URL returned 200, anon upload was blocked by RLS, owner delete worked; owner uploaded a private PDF to `receipts`, signed URL returned 200, anon signing was blocked, owner delete worked; test objects were removed
 - Realtime test: an authenticated owner channel reached `SUBSCRIBED` and received a live `notifications` INSERT event; the test row was removed
 - Backup test: `npm run db:backup` exported all 25 public tables; the test export was removed
+- Online ordering test: `create_online_order` rejected an empty cart, created a takeaway order with server-side pricing (₹230 × 2 + 5% tax = ₹483), stored `channel = 'online'`, wrote staff notifications, and anon `select` on `orders` returned no rows (RLS)
+- Public checkout browser test against the production build: quick add → cart count 1 → quantity increased to 2 → `/checkout` showed ₹360 + ₹18 tax = ₹378 → placed order `ORD-261229-0003` → confirmation screen shown → the order appeared in **Owner → Orders** as “Online · Test Customer · Delivery” with address, items and the settle-bill form. Test orders were removed afterwards
 
 ### What has not been verified here
 
@@ -301,7 +307,8 @@ The script was run against the hosted project and printed `39 passed, 0 failed` 
 - Every button and screen in all 17 staff modules; the main workflow, owner dashboard, Staff invite and Settings password rule were tested
 - Reports charts with populated sales data, CSV download, and expense/attendance/reservation validation on every edge case
 - Reports charts with populated sales data, CSV download, and expense/attendance/reservation validation on every edge case
-- Payment gateway integration (payments are recorded manually as cash/UPI/card; no card numbers are stored)
+- Live Razorpay payment with real keys (the checkout, signature check and webhook are implemented and type-checked, but no Razorpay account keys were available here; without keys the site uses “pay at the counter”)
+- No card data touches this app: Razorpay hosts the payment window
 - A production deployment on Vercel and a restore from backup
 
 ---
@@ -317,6 +324,7 @@ The script was run against the hosted project and printed `39 passed, 0 failed` 
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY` (Production + Preview; server-only)
    - `NEXT_PUBLIC_SITE_URL=https://your-domain.example` (your final HTTPS URL)
+   - Optional for online payments: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (see `.env.example`; add the webhook URL `https://your-domain.example/api/payments/razorpay/webhook` in the Razorpay dashboard with the `payment.captured` event)
 4. Deploy. Vercel runs the Next.js 16 proxy (`src/proxy.ts`) for session refresh and route gating.
 5. In Supabase → Authentication → URL Configuration, set the Site URL to your deployment URL and add redirect URLs if you later add password reset flows.
 6. Provision the production owner once from your machine with `.env.local` pointing at the same Supabase project: `npm run create-owner -- --email ... --password ... --name ...`.

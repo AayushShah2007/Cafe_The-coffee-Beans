@@ -2,17 +2,20 @@
 
 import {useMemo, useState} from 'react';
 import Image from 'next/image';
-import {Coffee, Info} from 'lucide-react';
+import {Coffee, Info, Minus, Plus, ShoppingBag} from 'lucide-react';
 import {Dialog} from '@astryxdesign/core/Dialog';
 import {Button} from '@astryxdesign/core/Button';
 import {VegMark} from './MenuCard';
+import {useCart} from './CartProvider';
 import type {MenuItem} from '@/lib/types';
 import {inr} from '@/lib/utils';
 
 export function MenuItemModal({item, onClose}: {item: MenuItem; onClose: () => void}) {
+  const {addItem, openCart} = useCart();
   const defaultVariant = item.variants.find((v) => v.is_default) ?? item.variants[0];
   const [variantId, setVariantId] = useState<string>(defaultVariant?.id ?? '');
   const [addonIds, setAddonIds] = useState<string[]>([]);
+  const [quantity, setQuantity] = useState(1);
 
   const variant = item.variants.find((v) => v.id === variantId) ?? defaultVariant;
   const selectedAddons = useMemo(
@@ -20,6 +23,23 @@ export function MenuItemModal({item, onClose}: {item: MenuItem; onClose: () => v
     [addonIds, item.addons],
   );
   const price = item.price + (variant?.price_delta ?? 0) + selectedAddons.reduce((sum, a) => sum + a.price, 0);
+
+  function addToCart() {
+    if (!item.is_available) return;
+    addItem({
+      menu_item_id: item.id,
+      name: item.name,
+      image_url: item.image_url,
+      is_veg: item.is_veg,
+      variant_id: variant?.id ?? null,
+      variant_name: variant?.name ?? null,
+      addons: selectedAddons.map((a) => ({id: a.id, name: a.name, price: Number(a.price)})),
+      unit_price: Math.round(price * 100) / 100,
+      quantity,
+    });
+    onClose();
+    openCart();
+  }
 
   return (
     <Dialog
@@ -130,22 +150,42 @@ export function MenuItemModal({item, onClose}: {item: MenuItem; onClose: () => v
               <div style={{fontSize: 10.5, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--cb-muted)'}}>
                 Your selection
               </div>
-              <div className="dish-modal-price">{inr(price)}</div>
+              <div className="dish-modal-price">{inr(price * quantity)}</div>
             </div>
-            <div className="flex gap-2 flex-wrap">
-              <Button label="Close" variant="ghost" size="md" onClick={onClose} />
+            <div className="flex gap-2 flex-wrap items-center">
+              <div className="cart-qty cart-qty-lg" role="group" aria-label={`Quantity for ${item.name}`}>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  disabled={quantity <= 1}
+                  aria-label="Decrease quantity"
+                >
+                  <Minus size={14} />
+                </button>
+                <span aria-live="polite">{quantity}</span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                  disabled={quantity >= 20}
+                  aria-label="Increase quantity"
+                >
+                  <Plus size={14} />
+                </button>
+              </div>
               <Button
-                label="Reserve a table"
-                href="/reserve"
-                                variant="primary"
+                label={item.is_available ? `Add to cart · ${inr(price * quantity)}` : 'Unavailable'}
+                variant="primary"
                 size="md"
                 className="cb-btn"
+                icon={<ShoppingBag size={15} />}
                 isDisabled={!item.is_available}
+                onClick={addToCart}
               />
             </div>
           </div>
           <p className="form-note" style={{marginTop: 12, marginBottom: 0}}>
-            Menu browsing only. Order and pay at the café — no online payment is collected here.
+            Order online for takeaway or delivery. Pay securely online when enabled, or pay at the counter when you
+            collect your order.
           </p>
         </div>
       </div>

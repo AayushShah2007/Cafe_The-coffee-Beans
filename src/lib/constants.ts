@@ -128,6 +128,7 @@ export const PAYMENT_LABEL: Record<string, string> = {
   cash: 'Cash',
   upi: 'UPI',
   card: 'Card',
+  online: 'Online',
 };
 
 export const RESERVATION_STATUS_LABEL: Record<ReservationStatus, string> = {

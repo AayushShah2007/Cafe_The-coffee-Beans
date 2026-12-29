@@ -114,6 +114,9 @@ export function KitchenView({
                               <span className="kds-chip is-table">Table {order.dining_tables.label}</span>
                             ) : null}
                             <span className="kds-chip is-orange">{ORDER_TYPE_LABEL[order.order_type] ?? order.order_type}</span>
+                            {order.channel === 'online' ? (
+                              <span className="kds-chip">{order.payment_status === 'paid' ? 'Online · paid' : 'Online · unpaid'}</span>
+                            ) : null}
                             {order.order_items && order.order_items.length > 0 ? (
                               <span className="kds-chip">
                                 {order.order_items.reduce((s, it) => s + Number(it.quantity), 0)} items

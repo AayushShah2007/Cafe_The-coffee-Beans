@@ -40,7 +40,8 @@ export default async function MenuPage({
             search for a favourite and tap any dish for variants and add-ons.
           </p>
           <div className="hero-actions">
-            <Button label="Reserve a table" href="/reserve" variant="primary" size="lg" className="cb-btn" endContent={<ArrowUpRight size={16} />} />
+            <Button label="Order online" href="/checkout" variant="primary" size="lg" className="cb-btn" endContent={<ArrowUpRight size={16} />} />
+            <Button label="Reserve a table" href="/reserve" variant="ghost" size="lg" className="cb-btn cb-btn-ghost-light" />
             <Button
               label="Call the café"
               href="tel:+919309217938"
@@ -94,13 +95,14 @@ export default async function MenuPage({
       <section className="section section-orange" style={{padding: '72px 0'}} aria-labelledby="menu-cta-heading">
         <div className="shell" style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap'}}>
           <div>
-            <span className="eyebrow">No online checkout</span>
+            <span className="eyebrow">Order online</span>
             <h2 id="menu-cta-heading" className="section-title" style={{fontSize: 'clamp(1.9rem, 3.6vw, 3rem)'}}>
-              Craving something? Save your seat.
+              Craving something? Add it to your cart.
             </h2>
           </div>
           <div className="flex gap-2 flex-wrap">
-            <Button label="Reserve a table" href="/reserve" variant="primary" size="lg" className="cb-btn" />
+            <Button label="Order online" href="/checkout" variant="primary" size="lg" className="cb-btn" />
+            <Button label="Reserve a table" href="/reserve" variant="ghost" size="lg" className="cb-btn cb-btn-dark" />
             <Button label="Get directions" href="https://www.google.com/maps/dir/?api=1&destination=The+Coffee+Bean%2C+Rishabh+Raj+Astral%2C+IC+Colony+Rd%2C+Borivali+West%2C+Mumbai" target="_blank" rel="noopener noreferrer" variant="ghost" size="lg" className="cb-btn cb-btn-dark" />
           </div>
         </div>

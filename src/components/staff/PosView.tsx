@@ -22,7 +22,7 @@ import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useToast} from '@astryxdesign/core/Toast';
 import type {Profile, WorkspaceData} from '@/lib/staff-types';
-import type {MenuAddon, MenuItem, MenuVariant, Order, OrderType, PaymentMethod} from '@/lib/types';
+import type {MenuAddon, MenuItem, MenuVariant, Order, OrderType} from '@/lib/types';
 import {formatDate, formatTime, inr, inrExact, round2} from '@/lib/utils';
 import {createOrderAction, settleOrderAction} from '@/app/actions/orders';
 import {EmptyState, MethodPill, OrderStatusPill, PaymentStatusPill, TypePill} from './ui';
@@ -92,7 +92,7 @@ export function PosView({profile, data}: {profile: Profile; data: WorkspaceData}
 
   // Billing state
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [payMethod, setPayMethod] = useState<PaymentMethod>('cash');
+  const [payMethod, setPayMethod] = useState<'cash' | 'upi' | 'card'>('cash');
   const [txnRef, setTxnRef] = useState('');
   const [settleDiscountType, setSettleDiscountType] = useState<'none' | 'percent' | 'fixed'>('none');
   const [settleDiscountValue, setSettleDiscountValue] = useState('');
@@ -777,7 +777,7 @@ export function PosView({profile, data}: {profile: Profile; data: WorkspaceData}
                       Payment method
                     </div>
                     <div className="cart-type-row">
-                      {(['cash', 'upi', 'card'] as PaymentMethod[]).map((m) => (
+                      {(['cash', 'upi', 'card'] as Array<'cash' | 'upi' | 'card'>).map((m) => (
                         <button key={m} type="button" className={`cart-type-btn ${payMethod === m ? 'is-active' : ''}`} onClick={() => setPayMethod(m)}>
                           {m === 'cash' ? 'Cash' : m === 'upi' ? 'UPI' : 'Card'}
                         </button>

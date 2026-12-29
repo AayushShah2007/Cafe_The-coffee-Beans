@@ -2,9 +2,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import {Coffee, Sparkles} from 'lucide-react';
+import {Coffee, Plus, Sparkles} from 'lucide-react';
 import type {MenuItem} from '@/lib/types';
 import {inr} from '@/lib/utils';
+import {useCart} from './CartProvider';
 
 export function VegMark({isVeg}: {isVeg: boolean}) {
   return (
@@ -18,6 +19,23 @@ export function VegMark({isVeg}: {isVeg: boolean}) {
 }
 
 export function MenuItemCard({item, onClick}: {item: MenuItem; onClick?: () => void}) {
+  const {addItem} = useCart();
+
+  function quickAdd() {
+    const variant = item.variants.find((v) => v.is_default) ?? item.variants[0] ?? null;
+    addItem({
+      menu_item_id: item.id,
+      name: item.name,
+      image_url: item.image_url,
+      is_veg: item.is_veg,
+      variant_id: variant?.id ?? null,
+      variant_name: variant?.name ?? null,
+      addons: [],
+      unit_price: Math.round((item.price + (variant?.price_delta ?? 0)) * 100) / 100,
+      quantity: 1,
+    });
+  }
+
   const inner = (
     <>
       <div className="menu-card-media">
@@ -71,8 +89,21 @@ export function MenuItemCard({item, onClick}: {item: MenuItem; onClick?: () => v
   }
 
   return (
-    <button type="button" className="menu-card" onClick={onClick} aria-label={`View details for ${item.name}`}>
-      {inner}
-    </button>
+    <div className="menu-card-wrap">
+      <button type="button" className="menu-card" onClick={onClick} aria-label={`View details for ${item.name}`}>
+        {inner}
+      </button>
+      {item.is_available ? (
+        <button
+          type="button"
+          className="menu-card-quickadd"
+          aria-label={`Add ${item.name} to cart`}
+          title="Add to cart"
+          onClick={quickAdd}
+        >
+          <Plus size={16} />
+        </button>
+      ) : null}
+    </div>
   );
 }

@@ -4,8 +4,9 @@ import {useEffect, useState} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {usePathname} from 'next/navigation';
-import {Menu, X} from 'lucide-react';
+import {Menu, ShoppingBag, X} from 'lucide-react';
 import {Button} from '@astryxdesign/core/Button';
+import {useCart} from './CartProvider';
 
 const links = [
   {href: '/', label: 'Home'},
@@ -18,6 +19,7 @@ const links = [
 export function PublicNav() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const {count, openCart} = useCart();
 
   // Close the mobile menu on Escape.
   useEffect(() => {
@@ -54,6 +56,19 @@ export function PublicNav() {
         </nav>
 
         <div className="nav-actions">
+          <button
+            type="button"
+            className="nav-cart"
+            aria-label={count > 0 ? `Open cart, ${count} ${count === 1 ? 'item' : 'items'}` : 'Open cart, empty'}
+            onClick={() => {
+              setIsOpen(false);
+              openCart();
+            }}
+          >
+            <ShoppingBag size={17} />
+            <span className="nav-cart-label">Cart</span>
+            {count > 0 ? <span className="nav-cart-count">{count}</span> : null}
+          </button>
           <span className="nav-desktop-cta">
             <Button
               label="Visit Us"
