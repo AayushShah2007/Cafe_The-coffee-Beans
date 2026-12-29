@@ -3,12 +3,14 @@
 import {useState} from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import {CheckCircle2, Clock, Coffee, CreditCard, Minus, Plus, ShieldCheck, ShoppingBag, Store, Trash2} from 'lucide-react';
+import {CheckCircle2, Clock, Coffee, CreditCard, LogIn, Minus, Plus, ShieldCheck, ShoppingBag, Store, Trash2, UserPlus, UserRound} from 'lucide-react';
 import {Button} from '@astryxdesign/core/Button';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {Selector} from '@astryxdesign/core/Selector';
+import {Dialog} from '@astryxdesign/core/Dialog';
 import {useCart} from './CartProvider';
+import {useCustomer} from './CustomerAuthProvider';
 import {VegMark} from './MenuCard';
 import {inr, inrExact, round2} from '@/lib/utils';
 import {
@@ -78,7 +80,9 @@ export function CheckoutView({
   cafeName?: string;
 }) {
   const {lines, count, subtotal, setQty, remove, clear} = useCart();
+  const {user} = useCustomer();
 
+  const [askLogin, setAskLogin] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [orderType, setOrderType] = useState<'takeaway' | 'delivery'>('takeaway');
@@ -171,6 +175,12 @@ export function CheckoutView({
     if (busy) return;
     setError(null);
     setNotice(null);
+
+    // The customer must be logged in before the order can be placed.
+    if (!user) {
+      setAskLogin(true);
+      return;
+    }
 
     if (name.trim().length < 2) {
       setError('Enter your name.');
@@ -367,6 +377,7 @@ export function CheckoutView({
   }
 
   return (
+    <>
     <div className="grid-main-side reserve-grid checkout-grid">
       <form
         className="form-panel"
@@ -383,6 +394,25 @@ export function CheckoutView({
         <p style={{color: 'var(--cb-muted)', fontSize: 14, marginTop: 0, marginBottom: 20}}>
           The café uses your name and phone only to prepare and hand over this order.
         </p>
+
+        {!user ? (
+          <div className="placeholder-note">
+            <UserRound size={16} style={{flexShrink: 0, marginTop: 2}} />
+            <span>
+              <strong>Log in before you place your order.</strong> Use email and password or Google. Your cart stays
+              saved. <Link href="/login?next=/checkout" style={{textDecoration: 'underline', fontWeight: 700}}>Log in</Link>{' '}
+              or{' '}
+              <Link href="/login?next=/checkout&mode=signup" style={{textDecoration: 'underline', fontWeight: 700}}>
+                create an account
+              </Link>
+              .
+            </span>
+          </div>
+        ) : (
+          <p className="form-note" style={{margin: '0 0 16px'}}>
+            Ordering as <strong style={{color: 'var(--cb-ink)'}}>{user.email ?? user.name}</strong>.
+          </p>
+        )}
 
         {error ? (
           <p className="form-error" role="alert" style={{marginBottom: 16}}>
@@ -570,5 +600,50 @@ export function CheckoutView({
         </div>
       </aside>
     </div>
+
+    {askLogin ? (
+      <Dialog
+        isOpen
+        onOpenChange={(open) => {
+          if (!open) setAskLogin(false);
+        }}
+        width={440}
+        padding={0}
+        purpose="info"
+      >
+        <div className="auth-prompt" role="alertdialog" aria-labelledby="login-prompt-title">
+          <span className="auth-prompt-icon" aria-hidden="true">
+            <UserRound size={22} />
+          </span>
+          <h2 id="login-prompt-title">Login before you continue.</h2>
+          <p>
+            Create an account or log in to place your order. Your cart is saved, so nothing is lost.
+          </p>
+          <div className="auth-prompt-actions">
+            <Button
+              label="Log in"
+              href="/login?next=/checkout"
+              variant="primary"
+              width="100%"
+              icon={<LogIn size={16} />}
+              className="cb-btn"
+              onClick={() => setAskLogin(false)}
+            />
+            <Button
+              label="Create account"
+              href="/login?next=/checkout&mode=signup"
+              variant="secondary"
+              width="100%"
+              icon={<UserPlus size={16} />}
+              onClick={() => setAskLogin(false)}
+            />
+          </div>
+          <button type="button" className="auth-link" onClick={() => setAskLogin(false)}>
+            Not now
+          </button>
+        </div>
+      </Dialog>
+    ) : null}
+    </>
   );
 }

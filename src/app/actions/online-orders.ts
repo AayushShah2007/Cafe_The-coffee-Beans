@@ -43,6 +43,7 @@ export type PlaceOnlineOrderResult =
   | {ok: false; error: string};
 
 const NOT_CONFIGURED = 'Online ordering is not connected yet. Please call the café on +91 93092 17938.';
+const LOGIN_REQUIRED = 'Please log in or sign up before placing an order.';
 
 function refreshStaff() {
   revalidatePath('/kitchen/display');
@@ -97,6 +98,10 @@ export async function placeOnlineOrder(input: unknown): Promise<PlaceOnlineOrder
   try {
     const supabase = await createOptionalClient();
     if (!supabase) return {ok: false, error: NOT_CONFIGURED};
+    const {
+      data: {user},
+    } = await supabase.auth.getUser();
+    if (!user) return {ok: false, error: LOGIN_REQUIRED};
     const v = parsed.data;
     const payload = {
       order_type: v.order_type,
@@ -157,10 +162,17 @@ export async function startOnlinePayment(
     return {ok: false, error: 'Online payment is not switched on for this café yet. Please pay at the counter.'};
   }
   try {
+    const supabase = await createOptionalClient();
+    if (!supabase) return {ok: false, error: NOT_CONFIGURED};
+    const {
+      data: {user},
+    } = await supabase.auth.getUser();
+    if (!user) return {ok: false, error: LOGIN_REQUIRED};
+
     const admin = createAdminClient();
     const {data, error} = await admin
       .from('orders')
-      .select('id, order_number, total, status, payment_status, channel, customer_name, customer_phone')
+      .select('id, order_number, total, status, payment_status, channel, customer_name, customer_phone, user_id')
       .eq('id', orderId)
       .maybeSingle();
     if (error) return {ok: false, error: error.message};
@@ -171,8 +183,11 @@ export async function startOnlinePayment(
       status: string;
       payment_status: string;
       channel: string;
+      user_id: string | null;
     } | null;
-    if (!order || order.channel !== 'online') return {ok: false, error: 'Order not found.'};
+    if (!order || order.channel !== 'online' || order.user_id !== user.id) {
+      return {ok: false, error: 'Order not found.'};
+    }
     if (order.payment_status === 'paid') return {ok: false, error: 'This order is already paid.'};
     if (order.status === 'cancelled') return {ok: false, error: 'This order was cancelled. Please place a new order.'};
     const gateway = await beginRazorpayPayment(order);

@@ -84,7 +84,8 @@ node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs theme build src/t
 - About page with brand story and Hairline visuals
 - Dynamic Menu from Supabase: category filters, search, featured filter, product detail modal with variants/add-ons; owner edits publish automatically
 - Online ordering: quick add from any menu card, product modal with size/add-ons and quantity, cart drawer with increase/decrease/remove, cart button with live item count in the navigation, cart saved in the browser between visits
-- `/checkout`: takeaway or delivery, guest name and phone, delivery address and order notes, live subtotal/tax/total, order confirmation with the order number
+- Customer accounts: `/login` with email + password (sign up / log in) or **Continue with Google**. New customers are saved in `customer_profiles` (never as staff). The navigation shows Log in or the customer's account menu (sign out).
+- `/checkout`: takeaway or delivery, name and phone, delivery address and order notes, live subtotal/tax/total, order confirmation with the order number. **Login is required before an order is placed**: clicking Place order while logged out opens a “Login before you continue” popup with Log in / Create account buttons, and the server action + `create_online_order` also reject anyone who is not logged in. Each online order stores `orders.user_id`.
 - Online orders are created through the `create_online_order` database function (prices, tax and totals are recalculated on the server; anon cannot read orders) and arrive live in the staff panel: **Owner/Manager/Cashier → Orders** (marked “Online”), the Kitchen display (chip shows “Online · paid” or “Online · unpaid”) and the cashier POS (unpaid online orders can be settled at the counter)
 - Payments: Razorpay Checkout (UPI, cards, netbanking) when `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set, with server-side signature check and a webhook backup at `/api/payments/razorpay/webhook`. Without keys, the order is sent to the café as **pay at the counter** (cash/UPI/card), and the cashier settles it like any other bill
 - Gallery with category filters, edge-to-edge editorial grid and lightbox for images/videos
@@ -294,7 +295,7 @@ The script was run against the hosted project and printed `39 passed, 0 failed` 
 - `npm run db:test-rls` — 39 passed, 0 failed on the hosted project
 - Live workflow test with real Auth users and RPCs — 19 passed, 0 failed: owner restock → waiter creates dine-in order → kitchen advances `new → accepted → preparing → ready` → waiter gets READY notification → waiter requests billing → owner gets billing notification → owner settles by UPI → payment and invoice persist → linked stock is deducted → table is released → status history and audit logs are complete; test rows were cleaned up
 - Browser test against the production server: public pages returned 200; an unauthenticated `/owner/dashboard` redirected to `/staff/login`; owner sign-in redirected to `/owner/dashboard` and loaded live figures from Supabase; the owner created a waiter from **Staff**, and the waiter profile was active with the correct role and wrote an audit log
-- Auth hardening: public sign-ups are disabled (`422 signup_disabled`), password minimum length is 10, anonymous sign-ins are disabled; owner sign-in with the rotated password returned 200
+- Auth: public customer sign-ups are enabled (instant confirmation, no email needed) and create only a `customer_profiles` row; staff accounts are still created only by the owner and live in `profiles`/`employees` (public sign-up never grants staff access)
 - Storage test: owner uploaded to `gallery`, public URL returned 200, anon upload was blocked by RLS, owner delete worked; owner uploaded a private PDF to `receipts`, signed URL returned 200, anon signing was blocked, owner delete worked; test objects were removed
 - Realtime test: an authenticated owner channel reached `SUBSCRIBED` and received a live `notifications` INSERT event; the test row was removed
 - Backup test: `npm run db:backup` exported all 25 public tables; the test export was removed
@@ -326,9 +327,10 @@ The script was run against the hosted project and printed `39 passed, 0 failed` 
    - `NEXT_PUBLIC_SITE_URL=https://your-domain.example` (your final HTTPS URL)
    - Optional for online payments: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (see `.env.example`; add the webhook URL `https://your-domain.example/api/payments/razorpay/webhook` in the Razorpay dashboard with the `payment.captured` event)
 4. Deploy. Vercel runs the Next.js 16 proxy (`src/proxy.ts`) for session refresh and route gating.
-5. In Supabase → Authentication → URL Configuration, set the Site URL to your deployment URL and add redirect URLs if you later add password reset flows.
-6. Provision the production owner once from your machine with `.env.local` pointing at the same Supabase project: `npm run create-owner -- --email ... --password ... --name ...`.
-7. Smoke-check: `/`, `/menu`, `/gallery`, `/staff/login`; sign in with each role; confirm Realtime works on orders/kitchen; upload one gallery image; settle a test order and check Reports.
+5. In Supabase → Authentication → URL Configuration, set the Site URL to your deployment URL and add `https://<your-domain>/auth/callback` to the Redirect URLs (plus `http://localhost:3000/auth/callback` for local tests).
+6. Google sign-in: in Google Cloud Console create an OAuth client (Web application) with Authorised redirect URI `https://mlabspsflqilnqhqvmeu.supabase.co/auth/v1/callback`, then paste the Client ID and Client Secret in Supabase → Authentication → Providers → Google and enable it. The “Continue with Google” button on `/login` then works; until then, email + password works.
+7. Provision the production owner once from your machine with `.env.local` pointing at the same Supabase project: `npm run create-owner -- --email ... --password ... --name ...`.
+8. Smoke-check: `/`, `/menu`, `/gallery`, `/staff/login`; sign in with each role; confirm Realtime works on orders/kitchen; upload one gallery image; settle a test order and check Reports.
 
 Notes:
 

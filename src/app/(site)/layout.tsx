@@ -4,6 +4,7 @@ import {PublicFooter} from '@/components/public/PublicFooter';
 import {SiteIntro} from '@/components/public/SiteIntro';
 import {CartProvider} from '@/components/public/CartProvider';
 import {CartDrawer} from '@/components/public/CartDrawer';
+import {CustomerAuthProvider} from '@/components/public/CustomerAuthProvider';
 import {getPublicData} from '@/lib/data';
 
 export const metadata: Metadata = {
@@ -31,12 +32,14 @@ export const metadata: Metadata = {
 export default async function SiteLayout({children}: {children: React.ReactNode}) {
   const {settings} = await getPublicData();
   return (
-    <CartProvider>
-      <SiteIntro />
-      <PublicNav />
-      <main id="main">{children}</main>
-      <PublicFooter settings={settings} />
-      <CartDrawer />
-    </CartProvider>
+    <CustomerAuthProvider>
+      <CartProvider>
+        <SiteIntro />
+        <PublicNav />
+        <main id="main">{children}</main>
+        <PublicFooter settings={settings} />
+        <CartDrawer />
+      </CartProvider>
+    </CustomerAuthProvider>
   );
 }
