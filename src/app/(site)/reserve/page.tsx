@@ -42,7 +42,7 @@ export default async function ReservePage() {
 
       <section className="section" style={{paddingTop: 58}} aria-labelledby="reserve-form-heading">
         <div className="shell">
-          <div className="grid-main-side" style={{gridTemplateColumns: 'minmax(0, 1.35fr) minmax(280px, 0.65fr)'}}>
+          <div className="grid-main-side reserve-grid">
             <Reveal>
               <div id="reserve-form-heading">
                 <ReservationForm />

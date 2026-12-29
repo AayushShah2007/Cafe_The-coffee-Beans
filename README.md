@@ -36,6 +36,7 @@ Resolved from the supplied Google Maps share link `https://share.google/71HuPgdy
 - **Dining tables** — sample floor plan.
 - **Inventory items** — seeded with `current_stock = 0`; no fake stock.
 - **Gallery photos, hero and section photos** — AI-generated or Unsplash/Pexels stock placeholders stored locally in `public/images/`; labelled `is_placeholder = true` and in the UI. Replace them through **Gallery** and **Website content**.
+- **Loading-screen video** — a free Pexels stock clip (Los Muertos Crew, video 7488728) trimmed to a 5-second, muted, 720×1280 MP4 in `public/videos/coffee-brew.mp4` with a local poster frame. The first-visit intro plays it for about 5 seconds with a Skip button, then removes itself. Replace the file to use café footage.
 - **Opening hours JSON, About story, philosophy, coffee copy and testimonials** — editable copy seeded as placeholder; testimonials are explicitly labelled as sample and must be replaced with real guest quotes or removed.
 - **No fabricated analytics** — dashboards and reports compute only from real database rows. Staff pages never use demo data. The public website falls back to `src/lib/demo-data.ts` **only** when Supabase env vars are absent, so the site can be previewed before connecting a database.
 
@@ -363,6 +364,7 @@ src/
 supabase/migrations/        schema, RPCs/triggers, RLS, seed, storage/realtime, request_billing
 scripts/                    create-owner.mjs, test-rls.mjs
 public/images/              local placeholder café photography + logo-mark.svg
+public/videos/              loading-screen coffee video + poster (placeholder stock, replaceable)
 ```
 
 ---

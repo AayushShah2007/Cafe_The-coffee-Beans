@@ -95,7 +95,11 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section className="section section-orange" aria-labelledby="philosophy-heading">
+      <section
+        className="section section-orange"
+        style={{backgroundImage: 'url("/images/cafe-counter.jpg")'}}
+        aria-labelledby="philosophy-heading"
+      >
         <div className="shell">
           <Reveal>
             <span className="eyebrow">Brand philosophy</span>
@@ -291,7 +295,11 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section className="section section-dark" aria-labelledby="about-cta-heading" style={{padding: '80px 0'}}>
+      <section
+        className="section section-dark"
+        aria-labelledby="about-cta-heading"
+        style={{padding: '80px 0', backgroundImage: 'url("/images/barista.jpg")'}}
+      >
         <div className="shell" style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 28, flexWrap: 'wrap'}}>
           <div>
             <span className="eyebrow">See you soon</span>

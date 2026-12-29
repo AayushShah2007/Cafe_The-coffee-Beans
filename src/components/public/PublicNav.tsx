@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {usePathname} from 'next/navigation';
@@ -18,6 +18,16 @@ const links = [
 export function PublicNav() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+
+  // Close the mobile menu on Escape.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen]);
 
   return (
     <header className="site-nav" role="banner">
@@ -83,8 +93,9 @@ export function PublicNav() {
             <Button
               label="Visit Us · Reserve a table"
               href="/reserve"
-                            variant="primary"
+              variant="primary"
               width="100%"
+              className="cb-btn"
               onClick={() => setIsOpen(false)}
             />
           </div>
